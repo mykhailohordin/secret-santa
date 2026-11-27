@@ -148,7 +148,6 @@
   .reveal .hello { color: var(--muted); margin: 0 0 8px; }
   .reveal .target { font-size: 34px; font-weight: 700; margin: 4px 0 16px; word-break: break-word; }
   .reveal .gift { font-size: 56px; line-height: 1; }
-  .blur { filter: blur(14px); user-select: none; cursor: pointer; }
   .hidden { display: none !important; }
   footer { color: var(--muted); font-size: 13px; margin-top: 24px; }
   details summary { cursor: pointer; font-weight: 600; }
@@ -279,8 +278,7 @@
     <div class="card reveal hidden" id="result">
       <div class="gift">🎁</div>
       <p class="hello" id="r-hello"></p>
-      <div class="target blur" id="r-target"></div>
-      <p class="hint" id="r-hint" data-i18n="tap_reveal"></p>
+      <div class="target" id="r-target"></div>
       <div class="actions" style="justify-content:center">
         <button type="button" class="btn-small" id="r-hide" data-i18n="hide"></button>
       </div>
@@ -367,7 +365,6 @@ const I18N = {
     pin_len: 'A PIN is 8 characters, e.g. ABCD-EF23',
     wrong_pin: 'Wrong PIN. Make sure the link and the PIN come from the same message.',
     hello: (n) => `${n}, you’re the Secret Santa for:`,
-    tap_reveal: 'Tap the blurred name to reveal it',
     hide: 'Hide',
     from_org: 'From the organizer',
     broken: 'This link is broken or cut off. Ask the organizer to send it again in full.',
@@ -444,7 +441,6 @@ const I18N = {
     pin_len: 'PIN — це 8 символів, наприклад ABCD-EF23',
     wrong_pin: 'Невірний PIN. Перевір, що посилання і PIN з одного повідомлення.',
     hello: (n) => `${n}, ти Таємний Санта для:`,
-    tap_reveal: 'Натисни на розмите ім’я, щоб побачити',
     hide: 'Сховати',
     from_org: 'Від організатора',
     broken: 'Посилання пошкоджене або обрізане. Попроси організатора надіслати його ще раз повністю.',
@@ -517,7 +513,6 @@ const I18N = {
     pin_len: 'PINは8文字です（例：ABCD-EF23）',
     wrong_pin: 'PINが違います。リンクとPINが同じメッセージのものか確認してください。',
     hello: (n) => `${n}さんがプレゼントを贈る相手：`,
-    tap_reveal: 'ぼかされた名前をタップすると表示されます',
     hide: '隠す',
     from_org: '主催者より',
     broken: 'リンクが壊れているか、途中で切れています。主催者にもう一度全文を送ってもらってください。',
@@ -1082,8 +1077,6 @@ async function doReveal(pin) {
     lastResult = r;
     $('r-hello').textContent = t('hello', r.f);
     $('r-target').textContent = r.t;
-    $('r-target').classList.add('blur');
-    $('r-hint').classList.remove('hidden');
     $('pin-card').classList.add('hidden');
     $('result').classList.remove('hidden');
     $('pin').value = '';
@@ -1226,7 +1219,6 @@ $('pin').addEventListener('input', (e) => {
 });
 $('pin-form').onsubmit = (ev) => { ev.preventDefault(); doReveal(normPin($('pin').value)); };
 
-$('r-target').onclick = () => { $('r-target').classList.remove('blur'); $('r-hint').classList.add('hidden'); };
 $('r-hide').onclick = () => {
   $('result').classList.add('hidden');
   $('pin-card').classList.remove('hidden');
