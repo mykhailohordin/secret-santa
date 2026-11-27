@@ -1,0 +1,1250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Secret Santa</title>
+<meta name="description" content="Secret Santa with no sign-up and no server. The organizer creates a game; everyone sees their match with a personal link.">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎅</text></svg>">
+<style>
+  :root {
+    --bg: #f6f3ee;
+    --card: #ffffff;
+    --text: #1f2328;
+    --muted: #6b7280;
+    --border: #e5e0d8;
+    --accent: #b42318;
+    --accent-hover: #912018;
+    --accent-soft: #fdecea;
+    --green: #1f7a4d;
+    --green-soft: #e6f4ec;
+    --input: #fbfaf8;
+    --shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #14161a;
+      --card: #1d2026;
+      --text: #e8e6e3;
+      --muted: #9aa0a8;
+      --border: #2e323a;
+      --accent: #ef5a4c;
+      --accent-hover: #ff7366;
+      --accent-soft: #3a1f1d;
+      --green: #4cc38a;
+      --green-soft: #183026;
+      --input: #171a1f;
+      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.3);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "Hiragino Sans", "Noto Sans JP", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  main { max-width: 640px; margin: 0 auto; padding: 16px 16px 64px; }
+  .langs { display: flex; justify-content: flex-end; gap: 4px; margin-bottom: 8px; }
+  .langs button { padding: 4px 10px; font-size: 13px; border-radius: 999px; background: transparent; border-color: transparent; color: var(--muted); }
+  .langs button:hover { border-color: var(--border); }
+  .langs button.active { background: var(--card); border-color: var(--border); color: var(--text); font-weight: 600; }
+  header { text-align: center; margin-bottom: 24px; }
+  header .logo { font-size: 44px; line-height: 1; }
+  h1 { font-size: 28px; margin: 8px 0 4px; letter-spacing: -.01em; }
+  h2 { font-size: 18px; margin: 0 0 12px; }
+  .sub { color: var(--muted); margin: 0; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+  }
+  label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+  .hint { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+  input[type=text], input[type=date], textarea, select {
+    width: 100%;
+    font: inherit;
+    color: var(--text);
+    background: var(--input);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  select { appearance: none; -webkit-appearance: none; padding-right: 30px;
+    background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+    background-position: calc(100% - 16px) 50%, calc(100% - 11px) 50%;
+    background-size: 5px 5px; background-repeat: no-repeat; }
+  input:focus, textarea:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  textarea { resize: vertical; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .budget { display: grid; grid-template-columns: 1fr 110px; gap: 8px; }
+  .field { margin-bottom: 14px; }
+  .players { display: flex; flex-direction: column; gap: 8px; }
+  .pline { display: grid; grid-template-columns: 1fr auto auto 40px; gap: 8px; align-items: center; }
+  .p-nat { position: relative; width: 48px; height: 42px; display: flex; align-items: center; justify-content: center;
+    border: 1px solid var(--border); border-radius: 10px; background: var(--card); font-size: 20px; cursor: pointer; }
+  .p-nat:hover { border-color: var(--muted); }
+  .p-nat select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .tabs button { padding: 5px 12px; border-radius: 999px; font-size: 14px; }
+  .tabs button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .p-ex { width: 58px !important; padding: 0 !important; font-size: 15px; }
+  .p-ex.has { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+  .ex-panel { margin-top: 6px; padding: 10px 12px; background: var(--input); border: 1px solid var(--border); border-radius: 10px; }
+  .ex-panel .hint { margin: 0 0 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip-btn { padding: 5px 12px; border-radius: 999px; font-size: 14px; }
+  .chip-btn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .chip-btn.on::before { content: '🚫 '; }
+  button {
+    font: inherit;
+    cursor: pointer;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    padding: 10px 14px;
+    transition: background .15s, border-color .15s, transform .05s;
+  }
+  button:hover { border-color: var(--muted); }
+  button:active { transform: translateY(1px); }
+  button:disabled { opacity: .6; cursor: progress; }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .btn-block { width: 100%; padding: 14px; font-size: 17px; }
+  .btn-icon { padding: 0; height: 42px; width: 40px; color: var(--muted); }
+  .btn-small { padding: 6px 10px; font-size: 14px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .error { color: var(--accent); font-size: 14px; margin: 10px 0 12px; min-height: 1em; }
+  .note { background: var(--accent-soft); border-radius: 12px; padding: 12px 14px; font-size: 14px; }
+  .note.ok { background: var(--green-soft); }
+  .linkbox { display: flex; gap: 8px; }
+  .linkbox input { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .plist { display: flex; flex-direction: column; }
+  .prow { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid var(--border); }
+  .prow:first-child { border-top: 0; padding-top: 0; }
+  .prow .who { flex: 1; min-width: 0; }
+  .prow .who .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .prow .who .pin { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; color: var(--muted); letter-spacing: .05em; }
+  .prow .btns { display: flex; gap: 6px; flex-shrink: 0; }
+  .prow .btns .btn-icon { height: 34px; width: 36px; font-size: 15px; }
+  .preview {
+    white-space: pre-wrap; word-break: break-word;
+    background: var(--input); border: 1px dashed var(--border); border-radius: 10px;
+    padding: 10px 12px; font-size: 14px; margin: 0;
+  }
+  .meta { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+  .chip { background: var(--card); border: 1px solid var(--border); border-radius: 999px; padding: 4px 12px; font-size: 14px; }
+  .pin-input { text-align: center; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 22px !important; letter-spacing: .15em; text-transform: uppercase; }
+  .reveal { text-align: center; padding: 28px 20px; }
+  .reveal .hello { color: var(--muted); margin: 0 0 8px; }
+  .reveal .target { font-size: 34px; font-weight: 700; margin: 4px 0 16px; word-break: break-word; }
+  .reveal .gift { font-size: 56px; line-height: 1; }
+  .blur { filter: blur(14px); user-select: none; cursor: pointer; }
+  .hidden { display: none !important; }
+  footer { color: var(--muted); font-size: 13px; margin-top: 24px; }
+  details summary { cursor: pointer; font-weight: 600; }
+  details p { color: var(--muted); font-size: 14px; }
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px);
+    background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-size: 14px;
+    opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; max-width: calc(100% - 32px);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  @media (max-width: 480px) {
+    .row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <nav class="langs" id="langs">
+    <button type="button" data-lang="en">English</button>
+    <button type="button" data-lang="uk">Українська</button>
+    <button type="button" data-lang="ja">日本語</button>
+  </nav>
+
+  <header>
+    <div class="logo">🎅</div>
+    <h1 id="title"></h1>
+    <p class="sub" id="subtitle"></p>
+    <div class="meta hidden" id="meta"></div>
+  </header>
+
+  <!-- ===== Organizer: create ===== -->
+  <section id="view-create" class="hidden">
+    <div class="card">
+      <div class="field">
+        <label for="g-title" data-i18n="game_title"></label>
+        <input type="text" id="g-title" maxlength="80" data-i18n-ph="game_title_ph">
+      </div>
+      <div class="row">
+        <div class="field">
+          <label for="g-budget" data-i18n="budget"></label>
+          <div class="budget">
+            <input type="text" id="g-budget" maxlength="12" inputmode="decimal" placeholder="50">
+            <select id="g-currency" data-i18n-aria="currency"></select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="g-date" data-i18n="date"></label>
+          <input type="date" id="g-date">
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:0">
+        <label for="g-note" data-i18n="note"></label>
+        <textarea id="g-note" rows="2" maxlength="400" data-i18n-ph="note_ph"></textarea>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="players"></h2>
+      <div class="players" id="players"></div>
+      <div class="actions">
+        <button type="button" id="add-player" data-i18n="add"></button>
+        <button type="button" id="paste-players" data-i18n="paste"></button>
+      </div>
+      <p class="hint" data-i18n="group_hint"></p>
+    </div>
+
+    <button type="button" class="btn-primary btn-block" id="create" data-i18n="create"></button>
+    <p class="error" id="create-error"></p>
+  </section>
+
+  <!-- ===== Organizer: result ===== -->
+  <section id="view-admin" class="hidden">
+    <div class="note ok" style="margin-bottom:16px" data-i18n="created_note"></div>
+
+    <div class="card">
+      <label for="org-link" data-i18n="org_link"></label>
+      <div class="linkbox">
+        <input type="text" id="org-link" readonly>
+        <button type="button" id="copy-org" data-i18n="copy"></button>
+      </div>
+      <p class="hint" data-i18n="org_hint"></p>
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="template"></h2>
+      <div class="tabs" id="tpl-tabs"></div>
+      <textarea id="tpl" rows="8" spellcheck="false"></textarea>
+      <p class="hint" data-i18n="template_hint"></p>
+      <div class="actions" style="margin-top:8px">
+        <button type="button" class="btn-small" id="tpl-reset" data-i18n="reset"></button>
+      </div>
+      <label style="margin-top:14px" data-i18n="preview"></label>
+      <pre class="preview" id="tpl-preview"></pre>
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="messages"></h2>
+      <div class="plist" id="plist"></div>
+      <div class="actions">
+        <button type="button" id="copy-all" data-i18n="copy_all"></button>
+        <button type="button" id="download" data-i18n="download"></button>
+      </div>
+    </div>
+
+    <div class="card">
+      <label for="game-link" data-i18n="common_link"></label>
+      <div class="linkbox">
+        <input type="text" id="game-link" readonly>
+        <button type="button" id="copy-link" data-i18n="copy"></button>
+      </div>
+    </div>
+
+    <div class="actions" style="justify-content:center;margin-top:16px">
+      <button type="button" id="new-game" data-i18n="new_game"></button>
+    </div>
+  </section>
+
+  <!-- ===== Participant ===== -->
+  <section id="view-play" class="hidden">
+    <div class="card" id="pin-card">
+      <form id="pin-form" autocomplete="off">
+        <label for="pin" style="text-align:center" data-i18n="enter_pin"></label>
+        <input type="text" id="pin" class="pin-input" maxlength="12" placeholder="XXXX-XXXX" autocapitalize="characters" spellcheck="false" autocomplete="off">
+        <p class="error" id="pin-error" style="text-align:center"></p>
+        <button type="submit" class="btn-primary btn-block" id="pin-submit" data-i18n="reveal_btn"></button>
+      </form>
+    </div>
+    <div class="card reveal hidden" id="result">
+      <div class="gift">🎁</div>
+      <p class="hello" id="r-hello"></p>
+      <div class="target blur" id="r-target"></div>
+      <p class="hint" id="r-hint" data-i18n="tap_reveal"></p>
+      <div class="actions" style="justify-content:center">
+        <button type="button" class="btn-small" id="r-hide" data-i18n="hide"></button>
+      </div>
+    </div>
+    <div class="card hidden" id="note-card">
+      <h2 data-i18n="from_org"></h2>
+      <div id="note-text" style="white-space:pre-wrap"></div>
+    </div>
+  </section>
+
+  <!-- ===== Broken link ===== -->
+  <section id="view-broken" class="hidden">
+    <div class="card" style="text-align:center">
+      <p data-i18n="broken"></p>
+      <button type="button" id="create-own" data-i18n="create_own"></button>
+    </div>
+  </section>
+
+  <footer>
+    <details class="card">
+      <summary data-i18n="how"></summary>
+      <p data-i18n-html="how_1"></p>
+      <p data-i18n-html="how_2"></p>
+      <p data-i18n-html="how_3"></p>
+    </details>
+  </footer>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+'use strict';
+
+// =====================================================================
+// i18n
+// =====================================================================
+const I18N = {
+  en: {
+    app: 'Secret Santa',
+    game_title: 'Game name',
+    game_title_ph: 'Office party 2026',
+    budget: 'Budget per gift',
+    currency: 'Currency',
+    date: 'Gift exchange date',
+    note: 'Message to participants',
+    note_ph: 'Put the gifts under the tree in the meeting room by the 28th',
+    players: 'Participants',
+    name: 'Name',
+    name_ph: 'Name',
+    exclude: 'Exclusions',
+    exclude_hint: (n) => `${n} and the people marked here won’t draw each other:`,
+    exclude_empty: 'Add other participants first',
+    remove: 'Remove',
+    add: '+ Add',
+    paste: 'Paste a list',
+    paste_prompt: 'Paste names, one per line.',
+    group_hint: 'The flag is the participant’s nationality: their message and page will be in that language. 🚫 makes sure certain people (a couple, relatives) don’t draw each other.',
+    nationality: 'Nationality (language of the message and page)',
+    nat_x: 'Unknown — English',
+    nat_uk: 'Ukrainian',
+    nat_ja: 'Japanese',
+    create: 'Shuffle and create game',
+    encrypting: 'Encrypting…',
+    created_note: 'Game created. Even you can’t see the pairs — only the PINs. Send each person their message: the personal link inside opens their result right away.',
+    template: 'Message template',
+    template_hint: 'Placeholders: {name} {link} {pin} {title} {budget} {date}. A line whose placeholder is empty is skipped.',
+    reset: 'Reset to default',
+    preview: 'Preview',
+    messages: 'Send to participants',
+    btn_msg: 'Copy message',
+    btn_link: 'Copy personal link',
+    btn_share: 'Share',
+    copy_all: 'Copy all messages',
+    download: 'Download .txt',
+    common_link: 'Common link (participants type in their PIN)',
+    org_link: '🔑 Your organizer link — bookmark it',
+    org_hint: 'It always brings you back to this page with all the messages. Don’t share it: it contains everyone’s PINs.',
+    copy: 'Copy',
+    new_game: 'Create another game',
+    participants_n: (n) => `${n} participant${n === 1 ? '' : 's'}`,
+    enter_pin: 'Enter your PIN',
+    reveal_btn: 'Who am I gifting?',
+    checking: 'Checking…',
+    pin_len: 'A PIN is 8 characters, e.g. ABCD-EF23',
+    wrong_pin: 'Wrong PIN. Make sure the link and the PIN come from the same message.',
+    hello: (n) => `${n}, you’re the Secret Santa for:`,
+    tap_reveal: 'Tap the blurred name to reveal it',
+    hide: 'Hide',
+    from_org: 'From the organizer',
+    broken: 'This link is broken or cut off. Ask the organizer to send it again in full.',
+    create_own: 'Create your own game',
+    budget_upto: (s) => `up to ${s}`,
+    err_min: 'You need at least 3 participants — with two, everyone knows anyway.',
+    err_dup: (n) => `“${n}” appears twice. Add a surname or an initial.`,
+    err_stuck: (n) => `${n} is excluded from everyone — there’s nobody left to draw.`,
+    err_draw: 'Couldn’t make a draw with these exclusions. Remove some of them.',
+    err_budget: 'The budget should be a positive number.',
+    err_crypto: 'This browser doesn’t support encryption. Open the page over https.',
+    copied: 'Copied',
+    copied_link: 'Link copied',
+    copied_all: 'All messages copied',
+    copied_msg: (n) => `Message for ${n} copied`,
+    dl_link: 'Common link',
+    dl_msgs: 'Messages',
+    how: 'How it works',
+    how_1: 'The whole game is encrypted right inside the link, after the <code>#</code> sign. That part of a link is never sent to the server, so the site stores no data at all.',
+    how_2: 'Each participant’s result is encrypted with their PIN (AES-256-GCM, key derived from the PIN with PBKDF2). Without the PIN nobody can tell who is gifting whom. All entries are padded to the same length so pairs can’t be guessed from name lengths.',
+    how_3: 'A personal link already contains the PIN, so don’t forward it to anyone. The organizer sees only the PINs, not the pairs. Play fair and don’t peek 😉',
+    tpl: 'Hi {name}! 🎅\nYou’re taking part in Secret Santa: {title}\nBudget: {budget}\nGift exchange: {date}\nSee who you’re gifting (this link is just for you):\n{link}\nPIN, just in case: {pin}',
+  },
+  uk: {
+    app: 'Таємний Санта',
+    game_title: 'Назва гри',
+    game_title_ph: 'Новий рік в офісі',
+    budget: 'Бюджет на подарунок',
+    currency: 'Валюта',
+    date: 'Дата обміну',
+    note: 'Повідомлення учасникам',
+    note_ph: 'Подарунки кладемо під ялинку в переговорній до 28-го',
+    players: 'Учасники',
+    name: 'Ім’я',
+    name_ph: 'Ім’я',
+    exclude: 'Виключення',
+    exclude_hint: (n) => `${n} і позначені тут люди не випадуть одне одному:`,
+    exclude_empty: 'Спершу додай інших учасників',
+    remove: 'Видалити',
+    add: '+ Додати',
+    paste: 'Вставити списком',
+    paste_prompt: 'Вставте імена — по одному в рядку.',
+    group_hint: 'Прапорець — національність учасника: його повідомлення і сторінка будуть цією мовою. 🚫 — щоб певні люди (пара, родичі) не випали одне одному.',
+    nationality: 'Національність (мова повідомлення і сторінки)',
+    nat_x: 'Невідомо — англійська',
+    nat_uk: 'Українець',
+    nat_ja: 'Японець',
+    create: 'Перемішати та створити гру',
+    encrypting: 'Шифруємо…',
+    created_note: 'Гру створено. Пар не видно навіть тобі — лише PIN-коди. Надішли кожному його повідомлення: особисте посилання в ньому одразу відкриває результат.',
+    template: 'Шаблон повідомлення',
+    template_hint: 'Підстановки: {name} {link} {pin} {title} {budget} {date}. Рядок із порожньою підстановкою пропускається.',
+    reset: 'Скинути',
+    preview: 'Попередній перегляд',
+    messages: 'Розіслати учасникам',
+    btn_msg: 'Копіювати',
+    btn_link: 'Копіювати особисте посилання',
+    btn_share: 'Поділитися',
+    copy_all: 'Скопіювати всі повідомлення',
+    download: 'Завантажити .txt',
+    common_link: 'Загальне посилання (учасник вводить PIN вручну)',
+    org_link: '🔑 Твоє посилання організатора — збережи в закладки',
+    org_hint: 'За ним завжди можна повернутися на цю сторінку з усіма повідомленнями. Нікому не пересилай: у ньому PIN-коди всіх учасників.',
+    copy: 'Копіювати',
+    new_game: 'Створити іншу гру',
+    participants_n: (n) => {
+      const a = n % 10, b = n % 100;
+      const w = (a === 1 && b !== 11) ? 'учасник' : (a >= 2 && a <= 4 && (b < 12 || b > 14)) ? 'учасники' : 'учасників';
+      return `${n} ${w}`;
+    },
+    enter_pin: 'Введи свій PIN',
+    reveal_btn: 'Дізнатися, кому дарую',
+    checking: 'Перевіряємо…',
+    pin_len: 'PIN — це 8 символів, наприклад ABCD-EF23',
+    wrong_pin: 'Невірний PIN. Перевір, що посилання і PIN з одного повідомлення.',
+    hello: (n) => `${n}, ти Таємний Санта для:`,
+    tap_reveal: 'Натисни на розмите ім’я, щоб побачити',
+    hide: 'Сховати',
+    from_org: 'Від організатора',
+    broken: 'Посилання пошкоджене або обрізане. Попроси організатора надіслати його ще раз повністю.',
+    create_own: 'Створити свою гру',
+    budget_upto: (s) => `до ${s}`,
+    err_min: 'Потрібно щонайменше 3 учасники — з двома все й так зрозуміло.',
+    err_dup: (n) => `Ім’я «${n}» повторюється. Додай прізвище чи ініціал.`,
+    err_stuck: (n) => `${n} виключено з усіма — нікого не лишилося, кому дарувати.`,
+    err_draw: 'Не вдається розподілити з такими виключеннями. Прибери деякі з них.',
+    err_budget: 'Бюджет має бути додатним числом.',
+    err_crypto: 'Браузер не підтримує шифрування. Відкрий сторінку через https.',
+    copied: 'Скопійовано',
+    copied_link: 'Посилання скопійовано',
+    copied_all: 'Усі повідомлення скопійовано',
+    copied_msg: (n) => `Повідомлення для ${n} скопійовано`,
+    dl_link: 'Загальне посилання',
+    dl_msgs: 'Повідомлення',
+    how: 'Як це працює',
+    how_1: 'Уся гра зашифрована прямо в посиланні після знака <code>#</code>. Ця частина посилання не надсилається на сервер, тому сайт не зберігає жодних даних.',
+    how_2: 'Результат кожного учасника зашифровано його PIN-кодом (AES-256-GCM, ключ із PIN через PBKDF2). Без PIN неможливо дізнатися, хто кому дарує. Усі записи вирівняні за довжиною, щоб пари не можна було вгадати за довжиною імен.',
+    how_3: 'Особисте посилання вже містить PIN — тож нікому його не пересилай. Організатор бачить лише PIN-коди, а не пари. Грай чесно й не підглядай 😉',
+    tpl: 'Привіт, {name}! 🎅\nТи береш участь у Таємному Санті: {title}\nБюджет: {budget}\nОбмін подарунками: {date}\nДізнайся, кому даруєш (посилання тільки для тебе):\n{link}\nPIN про всяк випадок: {pin}',
+  },
+  ja: {
+    app: 'シークレットサンタ',
+    game_title: 'ゲーム名',
+    game_title_ph: '忘年会 2026',
+    budget: '予算（1人あたり）',
+    currency: '通貨',
+    date: 'プレゼント交換日',
+    note: '参加者へのメッセージ',
+    note_ph: '28日までに会議室のツリーの下にプレゼントを置いてください',
+    players: '参加者',
+    name: '名前',
+    name_ph: '名前',
+    exclude: '除外',
+    exclude_hint: (n) => `${n}さんと、ここで選んだ人はお互いに当たりません：`,
+    exclude_empty: '先に他の参加者を追加してください',
+    remove: '削除',
+    add: '＋ 追加',
+    paste: 'リストを貼り付け',
+    paste_prompt: '1行に1人ずつ名前を貼り付けてください。',
+    group_hint: '旗は参加者の国籍です。メッセージとページがその言語になります。🚫で特定の人同士（カップル・親族）が当たらないように設定できます。',
+    nationality: '国籍（メッセージとページの言語）',
+    nat_x: '不明（英語）',
+    nat_uk: 'ウクライナ人',
+    nat_ja: '日本人',
+    create: 'シャッフルしてゲームを作成',
+    encrypting: '暗号化中…',
+    created_note: 'ゲームを作成しました。主催者にもペアは見えず、PINだけが表示されます。各参加者にメッセージを送ってください。中の個人用リンクを開くとすぐに結果が表示されます。',
+    template: 'メッセージのテンプレート',
+    template_hint: '差し込み：{name} {link} {pin} {title} {budget} {date}。値が空の差し込みを含む行は省略されます。',
+    reset: '元に戻す',
+    preview: 'プレビュー',
+    messages: '参加者に送信',
+    btn_msg: 'コピー',
+    btn_link: '個人用リンクをコピー',
+    btn_share: '共有',
+    copy_all: '全メッセージをコピー',
+    download: '.txt をダウンロード',
+    common_link: '共通リンク（参加者がPINを手入力）',
+    org_link: '🔑 主催者用リンク — ブックマークしてください',
+    org_hint: 'このリンクからいつでもこのページ（全員分のメッセージ）に戻れます。全員のPINが含まれているので、他の人には送らないでください。',
+    copy: 'コピー',
+    new_game: '別のゲームを作成',
+    participants_n: (n) => `参加者 ${n}人`,
+    enter_pin: 'PINを入力してください',
+    reveal_btn: '贈る相手を見る',
+    checking: '確認中…',
+    pin_len: 'PINは8文字です（例：ABCD-EF23）',
+    wrong_pin: 'PINが違います。リンクとPINが同じメッセージのものか確認してください。',
+    hello: (n) => `${n}さんがプレゼントを贈る相手：`,
+    tap_reveal: 'ぼかされた名前をタップすると表示されます',
+    hide: '隠す',
+    from_org: '主催者より',
+    broken: 'リンクが壊れているか、途中で切れています。主催者にもう一度全文を送ってもらってください。',
+    create_own: '自分のゲームを作成',
+    budget_upto: (s) => `${s}まで`,
+    err_min: '参加者は3人以上必要です（2人だと相手が分かってしまいます）。',
+    err_dup: (n) => `「${n}」が重複しています。名字やイニシャルを追加してください。`,
+    err_stuck: (n) => `${n}さんが全員と除外されているため、贈る相手がいません。`,
+    err_draw: 'この除外設定では組み合わせを作れません。いくつか解除してください。',
+    err_budget: '予算は正の数で入力してください。',
+    err_crypto: 'このブラウザは暗号化に対応していません。https で開いてください。',
+    copied: 'コピーしました',
+    copied_link: 'リンクをコピーしました',
+    copied_all: '全メッセージをコピーしました',
+    copied_msg: (n) => `${n}さんへのメッセージをコピーしました`,
+    dl_link: '共通リンク',
+    dl_msgs: 'メッセージ',
+    how: '仕組み',
+    how_1: 'ゲーム全体がリンクの <code>#</code> 以降に暗号化されて入っています。この部分はサーバーに送信されないため、サイトには一切データが残りません。',
+    how_2: '各参加者の結果はその人のPINで暗号化されています（AES-256-GCM、PBKDF2でPINから鍵を生成）。PINがなければ誰が誰に贈るかは分かりません。名前の長さからペアを推測されないよう、全データを同じ長さに揃えています。',
+    how_3: '個人用リンクにはPINが含まれているので、他の人に転送しないでください。主催者に見えるのはPINだけで、ペアは見えません。のぞき見は禁止です 😉',
+    tpl: '{name}さん、こんにちは！🎅\nシークレットサンタに参加しています：{title}\n予算：{budget}\nプレゼント交換日：{date}\n贈る相手はこちらで確認できます（あなた専用のリンクです）：\n{link}\n念のためPIN：{pin}',
+  },
+};
+const LANGS = Object.keys(I18N);
+const DEFAULT_CURRENCY = { en: 'USD', uk: 'UAH', ja: 'JPY' };
+const CURRENCIES = ['USD', 'EUR', 'GBP', 'UAH', 'JPY', 'PLN', 'CZK', 'CHF', 'SEK', 'NOK', 'DKK', 'CAD', 'AUD', 'NZD', 'KRW', 'CNY', 'INR', 'TRY', 'ILS', 'GEL', 'KZT', 'BRL', 'MXN'];
+
+let lang = 'en';
+const tl = (l, key, ...args) => {
+  const v = I18N[l][key] ?? I18N.en[key];
+  return typeof v === 'function' ? v(...args) : v;
+};
+const t = (key, ...args) => tl(lang, key, ...args);
+
+// Participant nationality -> language of their message and page ('' = unknown -> English)
+const NAT_FLAG = { '': '🌐', uk: '🇺🇦', ja: '🇯🇵' };
+const NAT_KEYS = { '': 'nat_x', uk: 'nat_uk', ja: 'nat_ja' };
+const LANG_LABEL = { en: '🌐 English', uk: '🇺🇦 Українська', ja: '🇯🇵 日本語' };
+const msgLang = (p) => p.nat || 'en';
+
+function store(k, v) { try { localStorage.setItem(k, v); } catch {} }
+function load(k) { try { return localStorage.getItem(k); } catch { return null; } }
+
+function pickLang(gameLang) {
+  const saved = load('ss-lang');
+  if (LANGS.includes(saved)) return saved;
+  if (LANGS.includes(gameLang)) return gameLang;
+  for (const l of navigator.languages || [navigator.language]) {
+    const c = (l || '').slice(0, 2).toLowerCase();
+    if (LANGS.includes(c)) return c;
+  }
+  return 'en';
+}
+
+// =====================================================================
+// helpers
+// =====================================================================
+const VERSION = 2;
+const ITERATIONS = 200000;
+const PIN_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no I L O 0 1
+const PIN_LEN = 8;
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+const $ = (id) => document.getElementById(id);
+
+function b64u(bytes) {
+  let s = '';
+  for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function unb64u(str) {
+  str = str.replace(/-/g, '+').replace(/_/g, '/');
+  while (str.length % 4) str += '=';
+  const s = atob(str);
+  const out = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+  return out;
+}
+function randInt(max) {
+  const limit = Math.floor(0x100000000 / max) * max;
+  const buf = new Uint32Array(1);
+  do { crypto.getRandomValues(buf); } while (buf[0] >= limit);
+  return buf[0] % max;
+}
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = randInt(i + 1);
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+function genPin() {
+  let s = '';
+  for (let i = 0; i < PIN_LEN; i++) s += PIN_ALPHABET[randInt(PIN_ALPHABET.length)];
+  return s;
+}
+const normPin = (s) => (s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const fmtPin = (p) => p.slice(0, 4) + '-' + p.slice(4);
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function fmtDate(iso, l = lang) {
+  if (!iso) return '';
+  const d = new Date(iso + 'T00:00:00');
+  if (isNaN(d)) return iso;
+  return d.toLocaleDateString(l, { day: 'numeric', month: 'long', year: 'numeric' });
+}
+function fmtMoney(b, l = lang) {
+  if (!b) return '';
+  try {
+    return new Intl.NumberFormat(l, { style: 'currency', currency: b.c, maximumFractionDigits: b.a % 1 ? 2 : 0 }).format(b.a);
+  } catch {
+    return `${b.a} ${b.c}`;
+  }
+}
+let toastTimer;
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+}
+async function copy(text, msg) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+  }
+  toast(msg || t('copied'));
+}
+
+// Fill placeholders; drop a line if any placeholder in it has an empty value.
+function fillTemplate(tpl, vars) {
+  return tpl.split('\n')
+    .filter(line => [...line.matchAll(/\{(\w+)\}/g)].every(m => !(m[1] in vars) || vars[m[1]]))
+    .map(line => line.replace(/\{(\w+)\}/g, (s, k) => (k in vars ? vars[k] : s)))
+    .join('\n')
+    .trim();
+}
+
+// =====================================================================
+// crypto
+// =====================================================================
+async function deriveKey(pin, salt, iterations) {
+  const base = await crypto.subtle.importKey('raw', enc.encode(pin), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt, iterations, hash: 'SHA-256' },
+    base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']
+  );
+}
+
+// =====================================================================
+// draw: assignment[i] = index of whom i gives to
+// =====================================================================
+function draw(players) {
+  const n = players.length;
+  const ok = (g, r) => g !== r && !players[g].ex.has(r);
+  // 1) uniform: reshuffle until valid
+  for (let attempt = 0; attempt < 20000; attempt++) {
+    const p = shuffle([...Array(n).keys()]);
+    if (p.every((r, g) => ok(g, r))) return p;
+  }
+  // 2) fallback for tight constraints: randomized backtracking
+  const order = shuffle([...Array(n).keys()]);
+  const used = new Array(n).fill(false);
+  const res = new Array(n);
+  let steps = 0;
+  function dfs(k) {
+    if (k === n) return true;
+    if (++steps > 2e6) return false;
+    const g = order[k];
+    for (const r of shuffle([...Array(n).keys()])) {
+      if (!used[r] && ok(g, r)) {
+        used[r] = true; res[g] = r;
+        if (dfs(k + 1)) return true;
+        used[r] = false;
+      }
+    }
+    return false;
+  }
+  return dfs(0) ? res : null;
+}
+
+// =====================================================================
+// game creation
+// =====================================================================
+async function createGame({ title, budget, date, note, players }) {
+  const assignment = draw(players);
+  if (!assignment) throw new Error(t('err_draw'));
+
+  const pins = new Set();
+  while (pins.size < players.length) pins.add(genPin());
+  const pinList = [...pins];
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+
+  // equal-length entries so pairs can't be inferred from name lengths
+  const plains = players.map((p, i) => enc.encode(JSON.stringify({ f: p.name, t: players[assignment[i]].name })));
+  const padTo = Math.ceil((Math.max(...plains.map(b => b.length)) + 1) / 32) * 32;
+
+  const entries = await Promise.all(players.map(async (p, i) => {
+    const key = await deriveKey(pinList[i], salt, ITERATIONS);
+    const padded = new Uint8Array(padTo).fill(0x20); // spaces — JSON.parse ignores them
+    padded.set(plains[i]);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, padded));
+    const blob = new Uint8Array(12 + ct.length);
+    blob.set(iv); blob.set(ct, 12);
+    return b64u(blob);
+  }));
+
+  const game = {
+    v: VERSION,
+    i: ITERATIONS,
+    s: b64u(salt),
+    l: lang,
+    n: title || undefined,
+    b: budget || undefined,
+    d: date || undefined,
+    m: note || undefined,
+    e: shuffle(entries), // entry order doesn't match player order
+  };
+  const base = location.origin + location.pathname + '#' + b64u(enc.encode(JSON.stringify(game)));
+  return {
+    base, title, budget, date,
+    players: players.map((p, i) => ({ name: p.name, pin: pinList[i], nat: p.nat })),
+  };
+}
+
+// Hash: #<game>               — common link, PIN typed manually
+//       #<game>.<PIN>[.<lang>] — personal link, opens result right away in <lang>
+//       #<game>~<admin>       — organizer link: names + PINs + nationality
+function parseHash() {
+  const h = location.hash.slice(1);
+  if (!h) return null;
+  const [main, adminPart] = h.split('~');
+  const [data, pin, linkLang] = main.split('.');
+  try {
+    const g = JSON.parse(dec.decode(unb64u(data)));
+    if (g.v !== VERSION || !Array.isArray(g.e) || !g.s) throw 0;
+    let admin = null;
+    if (adminPart) {
+      admin = JSON.parse(dec.decode(unb64u(adminPart)));
+      if (!Array.isArray(admin.p)) throw 0;
+    }
+    return { game: g, data, pin: pin ? normPin(pin) : null, linkLang: LANGS.includes(linkLang) ? linkLang : null, admin };
+  } catch {
+    return 'broken';
+  }
+}
+
+const adminHash = (data, players) =>
+  data + '~' + b64u(enc.encode(JSON.stringify({ p: players.map(p => p.nat ? [p.name, p.pin, p.nat] : [p.name, p.pin]) })));
+
+async function reveal(game, pin) {
+  const key = await deriveKey(pin, unb64u(game.s), game.i || ITERATIONS);
+  for (const e of game.e) {
+    const blob = unb64u(e);
+    try {
+      const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: blob.slice(0, 12) }, key, blob.slice(12));
+      return JSON.parse(dec.decode(pt));
+    } catch { /* not this entry */ }
+  }
+  return null;
+}
+
+// =====================================================================
+// UI: create
+// =====================================================================
+// Exclusions are mutual: rowId -> Set(rowId)
+const exclusions = new Map();
+let rowSeq = 0;
+const exOf = (id) => exclusions.get(id) || new Set();
+const rowName = (row) => row.querySelector('.p-name').value.trim().replace(/\s+/g, ' ');
+
+function toggleExclusion(a, b) {
+  for (const [x, y] of [[a, b], [b, a]]) {
+    if (!exclusions.has(x)) exclusions.set(x, new Set());
+    const s = exclusions.get(x);
+    s.has(y) ? s.delete(y) : s.add(y);
+  }
+  refreshExclusions();
+}
+
+function dropExclusions(id) {
+  exclusions.delete(id);
+  for (const s of exclusions.values()) s.delete(id);
+}
+
+function refreshExclusions() {
+  const rows = [...document.querySelectorAll('#players .player')];
+  for (const row of rows) {
+    const id = row.dataset.id;
+    // count only exclusions pointing at rows that still have a name
+    const ex = exOf(id);
+    const n = rows.filter(r => ex.has(r.dataset.id) && rowName(r)).length;
+    const btn = row.querySelector('.p-ex');
+    btn.textContent = n ? `🚫 ${n}` : '🚫';
+    btn.classList.toggle('has', n > 0);
+    btn.title = t('exclude'); btn.setAttribute('aria-label', t('exclude'));
+
+    const panel = row.querySelector('.ex-panel');
+    if (panel.classList.contains('hidden')) continue;
+    const others = rows.filter(r => r !== row && rowName(r));
+    const me = rowName(row);
+    panel.querySelector('.hint').textContent = others.length ? t('exclude_hint', me || '…') : t('exclude_empty');
+    const chips = panel.querySelector('.chips');
+    chips.innerHTML = '';
+    for (const r of others) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip-btn' + (ex.has(r.dataset.id) ? ' on' : '');
+      b.textContent = rowName(r);
+      b.onclick = () => toggleExclusion(id, r.dataset.id);
+      chips.appendChild(b);
+    }
+  }
+}
+
+function fillNatSelect(sel) {
+  const v = sel.value;
+  sel.innerHTML = Object.keys(NAT_FLAG)
+    .map(k => `<option value="${k}">${NAT_FLAG[k]} ${escapeHtml(t(NAT_KEYS[k]))}</option>`).join('');
+  sel.value = v || '';
+  sel.title = t('nationality');
+  sel.setAttribute('aria-label', t('nationality'));
+}
+
+function addPlayerRow(name = '') {
+  const row = document.createElement('div');
+  row.className = 'player';
+  row.dataset.id = 'r' + (++rowSeq);
+  row.innerHTML = `
+    <div class="pline">
+      <input type="text" class="p-name" maxlength="60">
+      <div class="p-nat"><span class="flag">🌐</span><select></select></div>
+      <button type="button" class="btn-icon p-ex">🚫</button>
+      <button type="button" class="btn-icon p-del">✕</button>
+    </div>
+    <div class="ex-panel hidden"><p class="hint"></p><div class="chips"></div></div>`;
+  const input = row.querySelector('.p-name');
+  input.value = name;
+  input.placeholder = t('name_ph');
+  const nat = row.querySelector('.p-nat select');
+  fillNatSelect(nat);
+  nat.addEventListener('change', () => { row.querySelector('.p-nat .flag').textContent = NAT_FLAG[nat.value]; });
+  const del = row.querySelector('.p-del');
+  del.title = t('remove'); del.setAttribute('aria-label', t('remove'));
+  del.onclick = () => {
+    dropExclusions(row.dataset.id);
+    if ($('players').children.length > 1) row.remove();
+    else { input.value = ''; row.querySelector('.ex-panel').classList.add('hidden'); }
+    refreshExclusions();
+  };
+  row.querySelector('.p-ex').onclick = () => {
+    row.querySelector('.ex-panel').classList.toggle('hidden');
+    refreshExclusions();
+  };
+  input.addEventListener('input', refreshExclusions);
+  input.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter' && !ev.isComposing) {
+      ev.preventDefault();
+      (row.nextElementSibling || addPlayerRow()).querySelector('.p-name').focus();
+    }
+  });
+  $('players').appendChild(row);
+  refreshExclusions();
+  return row;
+}
+
+function collectPlayers() {
+  const rows = [...document.querySelectorAll('#players .player')].filter(r => rowName(r));
+  const index = new Map(rows.map((r, i) => [r.dataset.id, i]));
+  return rows.map(r => ({
+    name: rowName(r),
+    nat: r.querySelector('.p-nat select').value,
+    ex: new Set([...exOf(r.dataset.id)].filter(id => index.has(id)).map(id => index.get(id))),
+  }));
+}
+
+function validate(players) {
+  if (players.length < 3) return t('err_min');
+  const seen = new Set();
+  for (const p of players) {
+    const k = p.name.toLowerCase();
+    if (seen.has(k)) return t('err_dup', p.name);
+    seen.add(k);
+  }
+  const stuck = players.find(p => p.ex.size >= players.length - 1);
+  if (stuck) return t('err_stuck', stuck.name);
+  return null;
+}
+
+function readBudget() {
+  const raw = $('g-budget').value.trim().replace(/\s/g, '').replace(',', '.');
+  if (!raw) return { ok: true, value: null };
+  const a = Number(raw);
+  if (!isFinite(a) || a <= 0) return { ok: false };
+  return { ok: true, value: { a: Math.round(a * 100) / 100, c: $('g-currency').value } };
+}
+
+let currencyTouched = false;
+function fillCurrencies() {
+  const sel = $('g-currency');
+  const cur = sel.value || DEFAULT_CURRENCY[lang];
+  sel.innerHTML = '';
+  let names;
+  try { names = new Intl.DisplayNames([lang], { type: 'currency' }); } catch {}
+  for (const c of CURRENCIES) {
+    const o = document.createElement('option');
+    o.value = c;
+    o.textContent = c;
+    if (names) o.title = names.of(c);
+    sel.appendChild(o);
+  }
+  sel.value = currencyTouched ? cur : DEFAULT_CURRENCY[lang];
+}
+
+// =====================================================================
+// UI: admin
+// =====================================================================
+let adminData = null;
+let tplLang = 'en';
+
+function personalLink(p) { return adminData.base + '.' + p.pin + '.' + msgLang(p); } // unknown -> .en
+
+// one template per message language, remembered per game in this browser
+const tplKey = (l) => `ss-tpl-${adminData.salt}-${l}`;
+const getTpl = (l) => load(tplKey(l)) || I18N[l].tpl;
+const usedLangs = () => LANGS.filter(l => adminData.players.some(p => msgLang(p) === l));
+
+function messageFor(p) {
+  const l = msgLang(p);
+  return fillTemplate(getTpl(l), {
+    name: p.name,
+    link: personalLink(p),
+    pin: fmtPin(p.pin),
+    title: adminData.title || '',
+    budget: adminData.budget ? tl(l, 'budget_upto', fmtMoney(adminData.budget, l)) : '',
+    date: fmtDate(adminData.date, l),
+  });
+}
+const allMessages = () => adminData.players.map(messageFor).join('\n\n———\n\n');
+
+function renderPreview() {
+  if (!adminData) return;
+  const p = adminData.players.find(p => msgLang(p) === tplLang) || adminData.players[0];
+  $('tpl-preview').textContent = messageFor(p);
+}
+
+function renderTplEditor() {
+  const used = usedLangs();
+  if (!used.includes(tplLang)) tplLang = used[0];
+  const tabs = $('tpl-tabs');
+  tabs.innerHTML = '';
+  for (const l of used) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = LANG_LABEL[l];
+    b.classList.toggle('active', l === tplLang);
+    b.onclick = () => { tplLang = l; renderTplEditor(); };
+    tabs.appendChild(b);
+  }
+  $('tpl').value = getTpl(tplLang);
+  renderPreview();
+}
+
+function renderAdminList() {
+  const list = $('plist');
+  list.innerHTML = '';
+  const canShare = !!navigator.share;
+  adminData.players.forEach((p) => {
+    const row = document.createElement('div');
+    row.className = 'prow';
+    row.innerHTML = `
+      <div class="who"><div class="nm">${NAT_FLAG[p.nat || '']} ${escapeHtml(p.name)}</div><div class="pin">${fmtPin(p.pin)}</div></div>
+      <div class="btns">
+        <button type="button" class="btn-small b-msg">${escapeHtml(t('btn_msg'))}</button>
+        <button type="button" class="btn-icon b-link" title="${escapeHtml(t('btn_link'))}" aria-label="${escapeHtml(t('btn_link'))}">🔗</button>
+        ${canShare ? `<button type="button" class="btn-icon b-share" title="${escapeHtml(t('btn_share'))}" aria-label="${escapeHtml(t('btn_share'))}">↗</button>` : ''}
+      </div>`;
+    row.querySelector('.b-msg').onclick = () => copy(messageFor(p), t('copied_msg', p.name));
+    row.querySelector('.b-link').onclick = () => copy(personalLink(p), t('copied_link'));
+    if (canShare) row.querySelector('.b-share').onclick = () => navigator.share({ text: messageFor(p) }).catch(() => {});
+    list.appendChild(row);
+  });
+}
+
+function showAdmin(game, data, players) {
+  const fresh = !adminData || adminData.salt !== game.s;
+  adminData = {
+    base: location.origin + location.pathname + '#' + data,
+    salt: game.s,
+    title: game.n || '',
+    budget: game.b || null,
+    date: game.d || '',
+    players: players.map(([name, pin, nat = '']) => ({ name, pin, nat: LANGS.includes(nat) ? nat : '' })),
+  };
+  $('game-link').value = adminData.base;
+  $('org-link').value = location.href;
+  if (fresh) tplLang = msgLang(adminData.players[0]);
+  renderAdminList();
+  renderTplEditor();
+  renderAdminHeader();
+  setView('admin');
+  if (fresh) window.scrollTo(0, 0);
+}
+
+function renderAdminHeader() {
+  $('title').textContent = adminData.title || t('app');
+  $('subtitle').textContent = t('participants_n', adminData.players.length);
+  $('meta').classList.add('hidden');
+}
+
+// =====================================================================
+// UI: participant
+// =====================================================================
+let currentGame = null;
+let lastResult = null;
+
+function renderPlayHeader() {
+  const g = currentGame;
+  $('title').textContent = g.n || t('app');
+  $('subtitle').textContent = t('participants_n', g.e.length);
+  const meta = $('meta');
+  meta.innerHTML = '';
+  if (g.b) meta.insertAdjacentHTML('beforeend', `<span class="chip">💰 ${escapeHtml(t('budget_upto', fmtMoney(g.b)))}</span>`);
+  if (g.d) meta.insertAdjacentHTML('beforeend', `<span class="chip">📅 ${escapeHtml(fmtDate(g.d))}</span>`);
+  meta.classList.toggle('hidden', !meta.children.length);
+  if (lastResult) $('r-hello').textContent = t('hello', lastResult.f);
+}
+
+function showPlay(game, pin) {
+  currentGame = game;
+  lastResult = null;
+  renderPlayHeader();
+  if (game.m) { $('note-text').textContent = game.m; $('note-card').classList.remove('hidden'); }
+  else $('note-card').classList.add('hidden');
+  $('result').classList.add('hidden');
+  $('pin-card').classList.remove('hidden');
+  $('pin-error').textContent = '';
+  $('pin').value = pin ? fmtPin(pin) : '';
+  setView('play');
+  if (pin) doReveal(pin);
+}
+
+async function doReveal(pin) {
+  if (pin.length !== PIN_LEN) { $('pin-error').textContent = t('pin_len'); return; }
+  const btn = $('pin-submit');
+  btn.disabled = true;
+  btn.textContent = t('checking');
+  try {
+    const r = await reveal(currentGame, pin);
+    if (!r) { $('pin-error').textContent = t('wrong_pin'); return; }
+    lastResult = r;
+    $('r-hello').textContent = t('hello', r.f);
+    $('r-target').textContent = r.t;
+    $('r-target').classList.add('blur');
+    $('r-hint').classList.remove('hidden');
+    $('pin-card').classList.add('hidden');
+    $('result').classList.remove('hidden');
+    $('pin').value = '';
+  } catch (e) {
+    $('pin-error').textContent = String(e.message || e);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = t('reveal_btn');
+  }
+}
+
+// =====================================================================
+// routing & language
+// =====================================================================
+let view = null;
+function setView(name) {
+  view = name;
+  for (const v of ['create', 'admin', 'play', 'broken']) $('view-' + v).classList.toggle('hidden', v !== name);
+}
+
+function setHomeHeader() {
+  $('title').textContent = t('app');
+  $('subtitle').textContent = '';
+  $('meta').classList.add('hidden');
+}
+
+function route() {
+  const parsed = parseHash();
+  if (parsed === 'broken') { setHomeHeader(); setView('broken'); }
+  else if (parsed && parsed.admin) showAdmin(parsed.game, parsed.data, parsed.admin.p);
+  else if (parsed) showPlay(parsed.game, parsed.pin);
+  else { adminData = null; setHomeHeader(); setView('create'); }
+}
+
+function applyLang(l) {
+  lang = l;
+  document.documentElement.lang = l;
+  document.title = t('app');
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+  document.querySelectorAll('[data-i18n-html]').forEach(el => { el.innerHTML = t(el.dataset.i18nHtml); });
+  document.querySelectorAll('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
+  document.querySelectorAll('#langs button').forEach(b => b.classList.toggle('active', b.dataset.lang === l));
+  document.querySelectorAll('#players .p-name').forEach(el => { el.placeholder = t('name_ph'); });
+  document.querySelectorAll('#players .p-del').forEach(el => { el.title = t('remove'); el.setAttribute('aria-label', t('remove')); });
+  document.querySelectorAll('#players .p-nat select').forEach(fillNatSelect);
+  refreshExclusions();
+  fillCurrencies();
+  $('create-error').textContent = '';
+  $('pin-error').textContent = '';
+  if (view === 'play' && currentGame) renderPlayHeader();
+  else if (view === 'admin' && adminData) renderAdminHeader();
+  else setHomeHeader();
+  if (adminData) {
+    renderAdminList();
+    renderPreview();
+  }
+}
+
+// =====================================================================
+// events
+// =====================================================================
+$('langs').addEventListener('click', (e) => {
+  const l = e.target.closest('button')?.dataset.lang;
+  if (!l) return;
+  store('ss-lang', l);
+  applyLang(l);
+});
+
+$('g-currency').addEventListener('change', () => { currencyTouched = true; });
+
+$('add-player').onclick = () => addPlayerRow().querySelector('.p-name').focus();
+
+$('paste-players').onclick = () => {
+  const text = prompt(t('paste_prompt'));
+  if (!text) return;
+  document.querySelectorAll('#players .player').forEach(r => { if (!rowName(r)) { dropExclusions(r.dataset.id); r.remove(); } });
+  text.split(/\n/).map(s => s.trim()).filter(Boolean).forEach(name => addPlayerRow(name));
+  if (!$('players').children.length) addPlayerRow();
+  refreshExclusions();
+};
+
+$('create').onclick = async () => {
+  const err = $('create-error');
+  err.textContent = '';
+  const players = collectPlayers();
+  const problem = validate(players);
+  if (problem) { err.textContent = problem; return; }
+  const budget = readBudget();
+  if (!budget.ok) { err.textContent = t('err_budget'); return; }
+  if (!window.crypto || !crypto.subtle) { err.textContent = t('err_crypto'); return; }
+
+  const btn = $('create');
+  btn.disabled = true;
+  btn.textContent = t('encrypting');
+  try {
+    const data = await createGame({
+      title: $('g-title').value.trim(),
+      budget: budget.value,
+      date: $('g-date').value,
+      note: $('g-note').value.trim(),
+      players,
+    });
+    location.hash = adminHash(data.base.split('#')[1], data.players); // route() opens the organizer page
+  } catch (e) {
+    err.textContent = e.message || String(e);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = t('create');
+  }
+};
+
+$('tpl').addEventListener('input', () => { store(tplKey(tplLang), $('tpl').value); renderPreview(); });
+$('tpl-reset').onclick = () => {
+  try { localStorage.removeItem(tplKey(tplLang)); } catch {}
+  renderTplEditor();
+};
+
+$('copy-org').onclick = () => copy($('org-link').value, t('copied_link'));
+$('copy-link').onclick = () => copy($('game-link').value, t('copied_link'));
+$('copy-all').onclick = () => copy(allMessages(), t('copied_all'));
+$('download').onclick = () => {
+  const text = `${t('app')}${adminData.title ? ' — ' + adminData.title : ''}\n\n` +
+    `${t('dl_link')}: ${adminData.base}\n\n` +
+    adminData.players.map(p => `${p.name}: ${fmtPin(p.pin)}`).join('\n') +
+    `\n\n=== ${t('dl_msgs')} ===\n\n` + allMessages() + '\n';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
+  a.download = 'secret-santa.txt';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$('new-game').onclick = () => { location.hash = ''; };
+$('create-own').onclick = () => { location.hash = ''; };
+
+$('pin').addEventListener('input', (e) => {
+  const p = normPin(e.target.value).slice(0, PIN_LEN);
+  e.target.value = p.length > 4 ? fmtPin(p) : p;
+  $('pin-error').textContent = '';
+});
+$('pin-form').onsubmit = (ev) => { ev.preventDefault(); doReveal(normPin($('pin').value)); };
+
+$('r-target').onclick = () => { $('r-target').classList.remove('blur'); $('r-hint').classList.add('hidden'); };
+$('r-hide').onclick = () => {
+  $('result').classList.add('hidden');
+  $('pin-card').classList.remove('hidden');
+};
+
+window.addEventListener('hashchange', route);
+
+// =====================================================================
+// start
+// =====================================================================
+const initial = parseHash();
+// personal link: its own language (none = participant's browser); common/organizer link: organizer's language
+const hasGame = initial && initial !== 'broken';
+applyLang(hasGame && initial.linkLang ? initial.linkLang
+  : pickLang(!hasGame ? null : initial.pin ? null : initial.game.l));
+for (let i = 0; i < 3; i++) addPlayerRow();
+route();
+})();
+</script>
+</body>
+</html>
