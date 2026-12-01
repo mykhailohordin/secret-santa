@@ -123,6 +123,8 @@
   .btn-small { padding: 6px 10px; font-size: 14px; }
   .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
   .error { color: var(--accent); font-size: 14px; margin: 10px 0 12px; min-height: 1em; }
+  #tpl-warn { margin: 6px 0 0; }
+  #tpl-warn:empty { display: none; }
   .note { background: var(--accent-soft); border-radius: 12px; padding: 12px 14px; font-size: 14px; }
   .note.ok { background: var(--green-soft); }
   .linkbox { display: flex; gap: 8px; }
@@ -235,6 +237,7 @@
       <h2 data-i18n="template"></h2>
       <div class="tabs" id="tpl-tabs"></div>
       <textarea id="tpl" rows="8" spellcheck="false"></textarea>
+      <p class="error" id="tpl-warn"></p>
       <p class="hint" data-i18n="template_hint"></p>
       <div class="actions" style="margin-top:8px">
         <button type="button" class="btn-small" id="tpl-reset" data-i18n="reset"></button>
@@ -374,6 +377,7 @@ const I18N = {
     err_max: (max, n) => `Up to ${max} participants, so each link fits in one message (now ${n}).`,
     err_dup: (n) => `“${n}” appears twice. Add a surname or an initial.`,
     err_stuck: (n) => `${n} is excluded from everyone — there’s nobody left to draw.`,
+    tpl_no_link: '⚠️ The template has no {link} — participants won’t get a link to see their result.',
     err_draw: 'Couldn’t make a draw with these exclusions. Remove some of them.',
     err_budget: 'The budget should be a positive number.',
     err_crypto: 'This browser doesn’t support encryption. Open the page over https.',
@@ -450,7 +454,8 @@ const I18N = {
     err_min: 'Потрібно щонайменше 3 учасники — з двома все й так зрозуміло.',
     err_max: (max, n) => `Максимум ${max} учасників, щоб посилання вміщалося в одне повідомлення (зараз ${n}).`,
     err_dup: (n) => `Ім’я «${n}» повторюється. Додай прізвище чи ініціал.`,
-    err_stuck: (n) => `${n} виключено з усіма — нікого не лишилося, кому дарувати.`,
+    err_stuck: (n) => `${n}: виключено всіх — нікого не лишилося, кому дарувати.`,
+    tpl_no_link: '⚠️ У шаблоні немає {link} — учасники не отримають посилання на свій результат.',
     err_draw: 'Не вдається розподілити з такими виключеннями. Прибери деякі з них.',
     err_budget: 'Бюджет має бути додатним числом.',
     err_crypto: 'Браузер не підтримує шифрування. Відкрий сторінку через https.',
@@ -524,6 +529,7 @@ const I18N = {
     err_max: (max, n) => `リンクが1通のメッセージに収まるよう、参加者は${max}人までです（現在${n}人）。`,
     err_dup: (n) => `「${n}」が重複しています。名字やイニシャルを追加してください。`,
     err_stuck: (n) => `${n}さんが全員と除外されているため、贈る相手がいません。`,
+    tpl_no_link: '⚠️ テンプレートに{link}がありません。参加者が結果を見るリンクを受け取れません。',
     err_draw: 'この除外設定では組み合わせを作れません。いくつか解除してください。',
     err_budget: '予算は正の数で入力してください。',
     err_crypto: 'このブラウザは暗号化に対応していません。https で開いてください。',
@@ -682,30 +688,34 @@ async function deriveKey(pin, salt, iterations) {
 function draw(players) {
   const n = players.length;
   const ok = (g, r) => g !== r && !players[g].ex.has(r);
-  // 1) uniform: reshuffle until valid
-  for (let attempt = 0; attempt < 20000; attempt++) {
-    const p = shuffle([...Array(n).keys()]);
-    if (p.every((r, g) => ok(g, r))) return p;
-  }
-  // 2) fallback for tight constraints: randomized backtracking
-  const order = shuffle([...Array(n).keys()]);
-  const used = new Array(n).fill(false);
-  const res = new Array(n);
-  let steps = 0;
-  function dfs(k) {
-    if (k === n) return true;
-    if (++steps > 2e6) return false;
-    const g = order[k];
+  // 1) a valid draw is a perfect matching givers -> receivers.
+  //    Kuhn's augmenting paths (randomized order) find one in O(n^3) or prove none exists.
+  const giverOf = new Array(n).fill(-1); // receiver -> giver
+  function augment(g, seen) {
     for (const r of shuffle([...Array(n).keys()])) {
-      if (!used[r] && ok(g, r)) {
-        used[r] = true; res[g] = r;
-        if (dfs(k + 1)) return true;
-        used[r] = false;
-      }
+      if (seen[r] || !ok(g, r)) continue;
+      seen[r] = true;
+      if (giverOf[r] < 0 || augment(giverOf[r], seen)) { giverOf[r] = g; return true; }
     }
     return false;
   }
-  return dfs(0) ? res : null;
+  for (const g of shuffle([...Array(n).keys()])) {
+    if (!augment(g, new Array(n).fill(false))) return null; // impossible with these exclusions
+  }
+  // 2) exactly uniform when feasible in reasonable time: reshuffle until valid
+  for (let attempt = 0; attempt < 3000; attempt++) {
+    const p = shuffle([...Array(n).keys()]);
+    if (p.every((r, g) => ok(g, r))) return p;
+  }
+  // 3) tight constraints: start from the matching and mix it with random
+  //    receiver swaps that keep every constraint satisfied
+  const res = new Array(n);
+  giverOf.forEach((g, r) => { res[g] = r; });
+  for (let k = 0; k < 200 * n; k++) {
+    const a = randInt(n), b = randInt(n);
+    if (a !== b && ok(a, res[b]) && ok(b, res[a])) [res[a], res[b]] = [res[b], res[a]];
+  }
+  return res;
 }
 
 // =====================================================================
@@ -975,6 +985,7 @@ function renderPreview() {
   if (!adminData) return;
   const p = adminData.players.find(p => msgLang(p) === tplLang) || adminData.players[0];
   $('tpl-preview').textContent = messageFor(p);
+  $('tpl-warn').textContent = getTpl(tplLang).includes('{link}') ? '' : t('tpl_no_link');
 }
 
 function renderTplEditor() {
