@@ -371,6 +371,7 @@ const I18N = {
     create_own: 'Create your own game',
     budget_upto: (s) => `up to ${s}`,
     err_min: 'You need at least 3 participants — with two, everyone knows anyway.',
+    err_max: (max, n) => `Up to ${max} participants, so each link fits in one message (now ${n}).`,
     err_dup: (n) => `“${n}” appears twice. Add a surname or an initial.`,
     err_stuck: (n) => `${n} is excluded from everyone — there’s nobody left to draw.`,
     err_draw: 'Couldn’t make a draw with these exclusions. Remove some of them.',
@@ -447,6 +448,7 @@ const I18N = {
     create_own: 'Створити свою гру',
     budget_upto: (s) => `до ${s}`,
     err_min: 'Потрібно щонайменше 3 учасники — з двома все й так зрозуміло.',
+    err_max: (max, n) => `Максимум ${max} учасників, щоб посилання вміщалося в одне повідомлення (зараз ${n}).`,
     err_dup: (n) => `Ім’я «${n}» повторюється. Додай прізвище чи ініціал.`,
     err_stuck: (n) => `${n} виключено з усіма — нікого не лишилося, кому дарувати.`,
     err_draw: 'Не вдається розподілити з такими виключеннями. Прибери деякі з них.',
@@ -519,6 +521,7 @@ const I18N = {
     create_own: '自分のゲームを作成',
     budget_upto: (s) => `${s}まで`,
     err_min: '参加者は3人以上必要です（2人だと相手が分かってしまいます）。',
+    err_max: (max, n) => `リンクが1通のメッセージに収まるよう、参加者は${max}人までです（現在${n}人）。`,
     err_dup: (n) => `「${n}」が重複しています。名字やイニシャルを追加してください。`,
     err_stuck: (n) => `${n}さんが全員と除外されているため、贈る相手がいません。`,
     err_draw: 'この除外設定では組み合わせを作れません。いくつか解除してください。',
@@ -575,6 +578,7 @@ const VERSION = 2;
 const ITERATIONS = 200000;
 const PIN_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no I L O 0 1
 const PIN_LEN = 8;
+const MAX_PLAYERS = 20; // keeps personal links short enough for LINE / Telegram
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 const $ = (id) => document.getElementById(id);
@@ -811,6 +815,7 @@ function dropExclusions(id) {
 
 function refreshExclusions() {
   const rows = [...document.querySelectorAll('#players .player')];
+  $('add-player').disabled = rows.length >= MAX_PLAYERS;
   for (const row of rows) {
     const id = row.dataset.id;
     // count only exclusions pointing at rows that still have a name
@@ -882,7 +887,8 @@ function addPlayerRow(name = '') {
   input.addEventListener('keydown', (ev) => {
     if (ev.key === 'Enter' && !ev.isComposing) {
       ev.preventDefault();
-      (row.nextElementSibling || addPlayerRow()).querySelector('.p-name').focus();
+      const next = row.nextElementSibling || ($('players').children.length < MAX_PLAYERS ? addPlayerRow() : null);
+      next?.querySelector('.p-name').focus();
     }
   });
   $('players').appendChild(row);
@@ -902,6 +908,7 @@ function collectPlayers() {
 
 function validate(players) {
   if (players.length < 3) return t('err_min');
+  if (players.length > MAX_PLAYERS) return t('err_max', MAX_PLAYERS, players.length);
   const seen = new Set();
   for (const p of players) {
     const k = p.name.toLowerCase();
