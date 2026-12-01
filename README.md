@@ -1,6 +1,6 @@
 # 🎅 Secret Santa
 
-**Live:** https://mykhailohordin.github.io/secret-santa/
+**Live:** https://mykhailohordin.github.io/secret-santa/ · **Hosting a game?** See the [Host Guide](HOST_GUIDE.md).
 
 A single HTML page with no backend. The whole game lives in the link after `#`.
 Languages: English / Українська / 日本語. The language comes from the browser (participants get the language set for them by the organizer). There is a switcher at the top, and the choice is remembered.
