@@ -1,40 +1,41 @@
 # 🎅 Secret Santa
 
-Одна HTML-страница, без бэкенда. Вся игра живёт в ссылке после `#`.
-Языки: English / Українська / 日本語. Язык берётся из браузера, а у участника — из языка организатора. Переключатель вверху, выбор запоминается.
+**Live:** https://mykhailohordin.github.io/secret-santa/
 
-## Как играть
+A single HTML page with no backend. The whole game lives in the link after `#`.
+Languages: English / Українська / 日本語. The language comes from the browser (participants get the language set for them by the organizer). There is a switcher at the top, and the choice is remembered.
 
-1. Организатор вводит название, бюджет (сумма + валюта), дату и участников. Флажок у игрока — национальность (🇺🇦 / 🇯🇵 / 🌐 неизвестно): его сообщение и личная ссылка будут на этом языке (🌐 → всё на английском). Кнопка 🚫 у игрока задаёт исключения (пара, родственники): отмеченные люди не выпадут друг другу ни в одну сторону. Потом жмёт «Shuffle».
-2. Получает редактируемый шаблон сообщения (`{name} {link} {pin} {title} {budget} {date}`) с превью. Строка с пустой подстановкой выпадает. У каждого участника есть кнопки: скопировать сообщение, скопировать личную ссылку или «Поделиться» на телефоне.
-3. Участник открывает **личную ссылку**, и результат открывается сразу. Есть и общая ссылка: по ней участник вводит PIN вручную.
+## How to play
 
-## Как устроено
+1. The organizer enters a title, a budget (amount + currency), a date and the participants (3–20).
+   - The flag next to each player is their nationality (🇺🇦 / 🇯🇵 / 🌐 unknown). Their message and personal link will be in that language; 🌐 means everything in English.
+   - The 🚫 button sets exclusions (couples, relatives): marked people never draw each other, in either direction.
+   - Then press "Shuffle".
+2. The organizer page opens. **Bookmark it and don't share it**: it contains every PIN and reopens the page with all messages at any time.
+3. Edit the message template if you like (`{name} {link} {pin} {title} {budget} {date}`, one per language) and watch the preview. A line whose placeholder is empty is dropped.
+4. Send each participant their message: copy the message, copy the personal link, or use "Share" on a phone.
+5. A participant opens their **personal link** and sees the result right away. There is also a common link where the participant types the PIN by hand.
 
-- Хэш = `#<игра>` (общая ссылка), `#<игра>.<PIN>.<язык>` (личная) или `#<игра>~<данные организатора>` (страница организатора). Игра = base64url(JSON) с солью, языком, бюджетом и зашифрованными записями.
-- Каждая запись — `{кто, кому}`, зашифрованная AES-256-GCM ключом из PIN (PBKDF2-SHA256, 200 000 итераций).
-- PIN — 8 символов из 31 (без I/L/O/0/1), ≈ 8·10¹¹ вариантов — перебором не взломать.
-- Записи выровнены по длине и перемешаны, чтобы пары не угадывались по длине имён или порядку.
-- Часть ссылки после `#` браузер не отправляет на сервер — у GitHub Pages нет данных игры.
+## How it works
 
-## Деплой на GitHub Pages
+- Hash formats:
+  - `#<game>`: common link.
+  - `#<game>.<PIN>.<lang>`: personal link.
+  - `#<game>~<organizer data>`: organizer page.
+- Game = base64url(JSON) with a salt, the organizer's language, budget, date, note and encrypted entries.
+- Each entry is `{giver, receiver}`, encrypted with AES-256-GCM using a key derived from the PIN (PBKDF2-SHA256, 200,000 iterations).
+- PIN = 8 characters from a 31-character alphabet (no I/L/O/0/1), ≈ 8·10¹¹ combinations, so it can't be brute-forced.
+- Entries are padded to the same length and shuffled, so pairs can't be guessed from name length or order.
+- Browsers never send the part after `#` to the server, so GitHub Pages never sees game data.
 
-```bash
-git init && git add index.html README.md && git commit -m "Secret Santa"
-```
+## Deploy to GitHub Pages
 
-```bash
-gh repo create secret-santa --public --source=. --push
-```
+Upload `index.html` (and this README) to the repository, then go to Settings → Pages → Source: `main` / root. A minute later the site is live at `https://<user>.github.io/<repo>/`. To update, upload a new `index.html` the same way.
 
-Дальше: Settings → Pages → Source: `main` / root. Через минуту будет `https://<логин>.github.io/secret-santa/`.
+## Limitations
 
-## Ограничения
-
-- Максимум 20 участников: вся игра вшита в каждую личную ссылку, и при 20 игроках с длинными именами сообщение — до ~7 400 символов (влезает в LINE ~10 000; в Telegram 4 096 — только с короткими именами).
-
-- Личная ссылка = доступ к результату. Если её переслать, тот, кому переслали, тоже увидит результат.
-- Организатор видит все PIN-коды и технически может подсмотреть чужой результат.
-- Ссылка организатора (`#<игра>~<имена и PIN>`) открывает страницу со всеми сообщениями. Её надо сохранить в закладки и никому не пересылать: в ней PIN всех участников.
-- Пересоздал игру — старые ссылки и PIN-ы больше не работают для новой жеребьёвки.
-- Нужен HTTPS или localhost (Web Crypto).
+- **Maximum 20 participants.** The whole game is embedded in every personal link, so links grow with each player. With 20 players and long names the message is up to ~7,400 characters. That fits LINE (~10,000); Telegram (4,096) fits only with short names.
+- A personal link grants access to the result: anyone it's forwarded to can see it too.
+- The organizer knows all PINs and could technically peek at anyone's result.
+- Re-shuffling creates a new game: old links and PINs won't work for the new draw.
+- Requires HTTPS or localhost (Web Crypto).
